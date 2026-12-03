@@ -243,7 +243,7 @@ In the API version, the Streamlit page uses `requests` to call these FastAPI end
 - `GET /expenses/{date}`: the expenses of one day
 - `POST /expenses/{date}`: replace the expenses of one day (one transaction)
 - `POST /analytics/`: totals and percentages by category for a date range
-- `GET /analytics_by_months/`: totals by month
+- `GET /analytics_by_months/`: totals by year and month
 
 ---
 
