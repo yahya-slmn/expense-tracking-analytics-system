@@ -7,19 +7,31 @@ logger = setup_logger('db_helper')
 
 @contextmanager
 def get_db_cursor(commit=False):
+    """Yield a cursor on a new connection.
+
+    With commit=True, everything done with the cursor is committed once at the
+    end. On any error the work is rolled back and the error is raised again.
+    The cursor and the connection are always closed.
+    """
     connection = mysql.connector.connect(
         host=os.getenv("DB_HOST"),
         user=os.getenv("DB_USER"),
         password=os.getenv("DB_PASSWORD"),
         database=os.getenv("DB_NAME")
     )
-
-    cursor = connection.cursor(dictionary=True)
-    yield cursor
-    if commit:
-        connection.commit()
-    cursor.close()
-    connection.close()
+    try:
+        cursor = connection.cursor(dictionary=True)
+        try:
+            yield cursor
+            if commit:
+                connection.commit()
+        except BaseException:
+            connection.rollback()
+            raise
+        finally:
+            cursor.close()
+    finally:
+        connection.close()
 
 
 def fetch_expenses_for_date(expense_date):
@@ -51,12 +63,31 @@ def delete_expenses_for_date(expense_date):
 
 
 def insert_expense(expense_date, amount, category, notes):
-    logger.info(f"insert_expense called with date: {expense_date}, amount: {amount}, category: {category}, notes: {notes}")
+    logger.info(f"insert_expense called with date: {expense_date}, amount: {amount}, category: {category}")
     with get_db_cursor(commit=True) as cursor:
         cursor.execute(
             "INSERT INTO expenses (expense_date, amount, category, notes) VALUES (%s, %s, %s, %s)",
             (expense_date, amount, category, notes)
         )
+
+
+def replace_expenses_for_date(expense_date, expenses):
+    """Replace all expenses of one day in a single transaction.
+
+    expenses is a list of (amount, category, notes). The delete and the inserts
+    run on one connection and are committed once; if any of them fails, the
+    day is left exactly as it was.
+    """
+    logger.info(f"replace_expenses_for_date called with {expense_date}, {len(expenses)} expenses")
+    with get_db_cursor(commit=True) as cursor:
+        cursor.execute("DELETE FROM expenses WHERE expense_date = %s", (expense_date,))
+        for amount, category, notes in expenses:
+            cursor.execute(
+                "INSERT INTO expenses (expense_date, amount, category, notes) VALUES (%s, %s, %s, %s)",
+                (expense_date, amount, category, notes)
+            )
+
+
 def fetch_expense_summary(start_date,end_date):
     logger.info(f"fetch_expense_summary called with start_date: {start_date}, end_date: {end_date}")
     with get_db_cursor() as cursor:
