@@ -25,8 +25,12 @@ def get_db_cursor(commit=False):
             yield cursor
             if commit:
                 connection.commit()
-        except BaseException:
-            connection.rollback()
+        except BaseException as error:
+            try:
+                connection.rollback()
+            except Exception:
+                # Keep the error that caused the rollback; only log this one.
+                logger.exception(f"Rollback failed after {type(error).__name__}")
             raise
         finally:
             cursor.close()
