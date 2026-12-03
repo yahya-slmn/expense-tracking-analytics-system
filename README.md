@@ -2,7 +2,7 @@
 
 # Expense Tracking Analytics System
 
-Full-stack analytics application for expense management, financial tracking, and interactive dashboard reporting using Python technologies.
+Expense tracking and analytics app built with Python, Streamlit, FastAPI and MySQL.
 
 [![Live Demo](https://img.shields.io/badge/Live-Demo-brightgreen?style=for-the-badge&logo=streamlit)](https://expense-tracking-analytics.streamlit.app/)
 
@@ -15,53 +15,122 @@ Full-stack analytics application for expense management, financial tracking, and
 
 ---
 
-# Project Overview
+# Two versions in this repository
 
-This project was developed to demonstrate end-to-end analytics application development using Python, FastAPI, Streamlit, and MySQL.
+| | Live demo | FastAPI + MySQL version |
+|---|---|---|
+| Page | `frontend/app.py` | `frontend/api_version/app.py` |
+| Data | `data/sample_expenses.csv` | MySQL, through the FastAPI backend in `backend/` |
+| Saving | Kept only for your visit (in Streamlit session state); the CSV is never written | Stored in MySQL |
+| Needs | Python only | Python, a MySQL server, the backend running |
 
-The system allows users to:
+**The live demo** on Streamlit Community Cloud runs `frontend/app.py` on the sample data in
+`data/sample_expenses.csv`. It does not use the FastAPI backend or MySQL. Each visitor starts
+from the same sample data; what you add or change lasts only for your visit, no one else sees
+it, and reloading the page starts again from the sample data.
 
-- Add and update expense records
-- Analyze monthly spending trends
-- Visualize category-level financial insights
-- Interact with dashboards through a Streamlit frontend
-- Process and manage data through FastAPI REST APIs
+**The FastAPI + MySQL version** is `frontend/api_version/` together with `backend/`. The
+Streamlit page calls the FastAPI backend over HTTP, and the backend reads and writes a MySQL
+database.
 
-The application follows a backend/frontend architecture and integrates a MySQL database for persistent storage.
+---
+
+# Run it locally
+
+You need Python 3.10 or newer (tested with 3.11). Run every command from the repository root.
+
+```bash
+git clone https://github.com/yahya-slmn/expense-tracking-analytics-system.git
+cd expense-tracking-analytics-system
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+```
+
+## A. The live demo (CSV, no database)
+
+```bash
+.venv/bin/streamlit run frontend/app.py --server.address 127.0.0.1
+```
+
+Open http://127.0.0.1:8501.
+
+## B. The FastAPI + MySQL version
+
+1. Create a database and load the table and sample rows (once, into an empty database):
+
+   ```bash
+   mysql -u <user> -p -e "CREATE DATABASE IF NOT EXISTS expense_manager"
+   mysql -u <user> -p expense_manager < db/schema.sql
+   mysql -u <user> -p expense_manager < db/seed.sql
+   ```
+
+   `db/seed.sql` inserts plain rows: loading it twice duplicates them.
+
+2. Set the database settings as environment variables in the shell that runs the backend.
+   The code reads them with `os.getenv`; it does not load a `.env` file.
+
+   ```bash
+   export DB_HOST=localhost
+   export DB_USER=<user>
+   export DB_PASSWORD=<password>
+   export DB_NAME=expense_manager
+   ```
+
+3. Start the backend (it writes its log to `server.log` in the current folder):
+
+   ```bash
+   .venv/bin/uvicorn server:app --app-dir backend --host 127.0.0.1 --port 8000
+   ```
+
+4. In a second terminal, start the page:
+
+   ```bash
+   .venv/bin/streamlit run frontend/api_version/app.py --server.address 127.0.0.1
+   ```
+
+   The page expects the backend at http://localhost:8000.
+
+---
+
+# Tests
+
+```bash
+.venv/bin/python -m pytest -v -rs
+```
+
+- `tests/backend/` tests `backend/db_helper.py` with a fake MySQL connection (`unittest.mock`), so no
+  database is needed. They check that saving one day is a single transaction that is rolled back if
+  any insert fails, that connections are always closed, and that notes are not written to the log.
+- `tests/frontend/` runs the demo page in-process with Streamlit's `AppTest` and checks that saving
+  never writes `data/sample_expenses.csv` and that one visitor never sees another's entries.
+- `tests/integration/` needs a real MySQL database loaded with `db/schema.sql` and `db/seed.sql`.
+  These tests are skipped unless `DB_HOST` is set; set the four `DB_*` variables above to run them.
 
 ---
 
 # Features
 
-- Expense add & update functionality
-- FastAPI backend architecture
-- Streamlit interactive frontend
-- REST API integration
-- Monthly expense analytics
-- Category-based spending analysis
-- MySQL database connectivity
-- Interactive charts and visualizations
-- Backend logging system
-- Environment variable configuration
+- Add and update the expenses of a day (up to five per day)
+- Spending by category for a date range, with percentages
+- Spending by month
+- Interactive charts and tables (Streamlit)
+- FastAPI REST backend with MySQL storage (API version)
+- Saving a day is one database transaction: all or nothing
+- Backend logging (notes text is not logged)
 
 ---
 
 # Tech Stack
 
-## Backend
+## Backend (API version)
 - Python
 - FastAPI
-- MySQL
-- REST APIs
+- MySQL (mysql-connector-python)
 
 ## Frontend
 - Streamlit
 - Pandas
-
-## Additional Tools
-- Requests Library
-- Python Dotenv
-- Logging
+- Requests (API version only)
 
 ---
 
@@ -70,36 +139,39 @@ The application follows a backend/frontend architecture and integrates a MySQL d
 ```txt
 expense-tracking-analytics-system/
 │
-├── backend/
+├── backend/                  # FastAPI + MySQL (API version)
 │   ├── db_helper.py
 │   ├── logging_setup.py
 │   └── server.py
 │
 ├── data/
-│   └── sample_expenses.csv
+│   └── sample_expenses.csv   # sample data for the live demo (read only)
+│
+├── db/
+│   ├── schema.sql            # expenses table
+│   └── seed.sql              # sample rows, incl. those the integration tests expect
 │
 ├── frontend/
+│   ├── app.py                # live demo page
+│   ├── demo_data.py          # per-visit copy of the sample data
 │   ├── add_update.py
 │   ├── analytics_by_category.py
 │   ├── analytics_by_months.py
-│   ├── app.py
 │   │
-│   └── api_version/
+│   └── api_version/          # pages that call the FastAPI backend
+│       ├── app.py
 │       ├── add_update_api.py
 │       ├── analytics_by_category_api.py
 │       └── analytics_by_months_api.py
 │
 ├── screenshots/
-│   ├── dashboard_overview.png
-│   ├── monthly_analytics.png
-│   └── category_analysis.png
 │
 ├── tests/
-│   ├── backend/
-│   ├── frontend/
+│   ├── backend/              # no database needed
+│   ├── frontend/             # no database needed
+│   ├── integration/          # needs MySQL; skipped unless DB_HOST is set
 │   └── conftest.py
 │
-├── .env.example
 ├── .gitignore
 ├── README.md
 └── requirements.txt
@@ -111,8 +183,14 @@ expense-tracking-analytics-system/
 
 ```mermaid
 graph TD
-    A[Streamlit Frontend] --> B[FastAPI Backend]
-    B --> C[MySQL Database]
+    subgraph "Live demo"
+        A[Streamlit: frontend/app.py] --> D[data/sample_expenses.csv, read once per visit]
+        A --> S[Streamlit session state: this visit's changes]
+    end
+    subgraph "API version"
+        B[Streamlit: frontend/api_version/app.py] -->|HTTP| C[FastAPI: backend/server.py]
+        C --> M[(MySQL)]
+    end
 ```
 
 ---
@@ -149,85 +227,14 @@ graph TD
 
 ---
 
-# How to Run the Project
-
-## 1. Clone Repository
-
-```bash
-git clone https://github.com/yahya-slmn/expense-tracking-analytics-system.git
-```
-
----
-
-## 2. Navigate to Project
-
-```bash
-cd expense-tracking-analytics-system
-```
-
----
-
-## 3. Install Requirements
-
-```bash
-pip install -r requirements.txt
-```
-
----
-
-## 4. Configure Environment Variables
-
-Create a `.env` file using the `.env.example` template.
-
-Example:
-
-```env
-DB_HOST=localhost
-DB_USER=your_username
-DB_PASSWORD=your_password
-DB_NAME=expense_manager
-```
-
----
-
-## 5. Run FastAPI Backend
-
-```bash
-uvicorn backend.server:app --reload
-```
-
-Backend will run on:
-
-```txt
-http://127.0.0.1:8000
-```
-
----
-
-## 6. Run Streamlit Frontend
-
-```bash
-streamlit run frontend/app.py
-```
-
-Frontend will run on:
-
-```txt
-http://localhost:8501
-```
-
----
-
 # API Workflow
 
-The application uses FastAPI REST endpoints to:
+In the API version, the Streamlit page uses `requests` to call these FastAPI endpoints:
 
-- Retrieve expense data
-- Update expense records
-- Process monthly analytics
-- Generate category-level summaries
-
-The Streamlit frontend communicates with the backend using Python requests.
+- `GET /expenses/{date}`: the expenses of one day
+- `POST /expenses/{date}`: replace the expenses of one day (one transaction)
+- `POST /analytics/`: totals and percentages by category for a date range
+- `GET /analytics_by_months/`: totals by month
 
 ---
 
@@ -244,18 +251,10 @@ The Streamlit frontend communicates with the backend using Python requests.
 
 ---
 
-# Live Demo Note
-
-The live Streamlit demo uses sample CSV data for public portfolio viewing.
-
-The repository also includes the original FastAPI backend and MySQL integration to demonstrate the full-stack architecture used in local development.
-
----
-
 # Connect With Me
 
 - LinkedIn: https://www.linkedin.com/in/yahya-sleiman-6b742a356
--  Portfolio: https://yahya-datafolio.netlify.app/
+- Portfolio: https://yahya-datafolio.netlify.app/
 - GitHub: https://github.com/yahya-slmn
 
 ---
@@ -272,4 +271,4 @@ Data Analyst | BI Developer | Python Analytics Enthusiast
 
 This repository is intended for educational and portfolio purposes.
 
-Sensitive configuration data such as database credentials are managed securely using environment variables and are not included in this repository.
+Database credentials are read from environment variables and are not included in this repository.
