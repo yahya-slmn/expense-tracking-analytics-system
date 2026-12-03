@@ -1,0 +1,6 @@
+# For running the tests locally. Streamlit Cloud installs only requirements.txt.
+-r requirements.txt
+pytest==9.0.2
+iniconfig==2.3.1
+pluggy==1.7.0
+Pygments==2.21.0

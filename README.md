@@ -94,7 +94,11 @@ Open http://127.0.0.1:8501.
 
 # Tests
 
+`requirements.txt` pins the exact versions the app was tested with; pytest is in
+`requirements-dev.txt`.
+
 ```bash
+.venv/bin/python -m pip install -r requirements-dev.txt
 .venv/bin/python -m pytest -v -rs
 ```
 
@@ -174,7 +178,8 @@ expense-tracking-analytics-system/
 │
 ├── .gitignore
 ├── README.md
-└── requirements.txt
+├── requirements.txt          # app (what Streamlit Cloud installs)
+└── requirements-dev.txt      # app + pytest
 ```
 
 ---
