@@ -13,11 +13,14 @@ def analytics_months_tab():
 
     df["expense_date"] = pd.to_datetime(df["expense_date"])
 
+    df["year"] = df["expense_date"].dt.year
     df["month"] = df["expense_date"].dt.month
 
-    grouped = df.groupby("month")["amount"].sum().reset_index()
+    grouped = df.groupby(["year", "month"])["amount"].sum().reset_index()
 
-    grouped["Month Name"] = grouped["month"].apply(lambda x: calendar.month_name[x])
+    grouped["Month Name"] = grouped.apply(
+        lambda row: f"{calendar.month_name[int(row['month'])]} {int(row['year'])}", axis=1
+    )
 
     chart_df = grouped.copy()
 
@@ -28,6 +31,6 @@ def analytics_months_tab():
         width="stretch"
     )
 
-    grouped.columns = ["Month", "Total", "Month Name"]
+    grouped = grouped.rename(columns={"amount": "Total"})
 
     st.table(grouped[["Month Name", "Total"]])

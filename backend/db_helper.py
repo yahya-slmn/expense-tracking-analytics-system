@@ -49,11 +49,12 @@ def fetch_expenses_by_months():
     logger.info("fetch_expenses_by_months")
     with get_db_cursor() as cursor:
         cursor.execute("""
-                SELECT MONTH(expense_date) AS month,
-                SUM(amount) AS total_expense 
-                FROM expenses 
-                GROUP BY Month(expense_date)
-                ORDER BY Month(expense_date);
+                SELECT YEAR(expense_date) AS year,
+                MONTH(expense_date) AS month,
+                SUM(amount) AS total_expense
+                FROM expenses
+                GROUP BY YEAR(expense_date), MONTH(expense_date)
+                ORDER BY YEAR(expense_date), MONTH(expense_date);
                 """)
         expenses = cursor.fetchall()
         # expenses = [{"month": expense[0], "total_expense": float(expense[1])} for expense in expenses]
