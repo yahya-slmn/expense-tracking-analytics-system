@@ -56,6 +56,10 @@ Open http://127.0.0.1:8501.
 
 ## B. The FastAPI + MySQL version
 
+> **For local use only.** The FastAPI backend has no sign-in: anyone who can reach it can
+> read, replace and delete expenses (`POST /expenses/{date}` overwrites a whole day). Run it
+> bound to `127.0.0.1` as shown below, and do not expose it to a network or the internet.
+
 1. Create a database and load the table and sample rows (once, into an empty database):
 
    ```bash
