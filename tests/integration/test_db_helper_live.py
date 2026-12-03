@@ -29,6 +29,12 @@ def test_fetch_expenses_for_date_invalid_date():
 
     assert len(expenses) == 0
 
+def test_fetch_expenses_by_months_keeps_years_apart():
+    totals = {(row['year'], row['month']): row['total_expense'] for row in db_helper.fetch_expenses_by_months()}
+
+    assert totals[(2025, 8)] == 99.0
+    assert (2024, 8) in totals
+
 def test_fetch_expense_summary_invalid_range():
     summary = db_helper.fetch_expense_summary("2099-02-28", "2099-92-12")
     assert len(summary) == 0

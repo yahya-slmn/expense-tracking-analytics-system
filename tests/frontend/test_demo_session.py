@@ -93,6 +93,20 @@ def test_mixed_date_formats_in_the_csv_do_not_crash_the_demo(demo_dir):
     assert any("1 row" in str(w.value) for w in at.warning), "no warning about the skipped row"
 
 
+def test_monthly_totals_keep_years_apart(demo_dir):
+    csv = demo_dir / "data" / "sample_expenses.csv"
+    with csv.open("a") as f:
+        f.write("8/10/2025,99,Food,next year\n")
+
+    at = open_visit()
+
+    months = [str(m) for t in at.table for m in t.value.get("Month Name", [])]
+    assert "August 2024" in months and "August 2025" in months, (
+        f"August 2024 and August 2025 are not shown separately: {months}"
+    )
+    assert not at.exception, at.exception
+
+
 def test_page_says_changes_last_only_for_this_visit(demo_dir):
     at = open_visit()
 

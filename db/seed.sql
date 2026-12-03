@@ -8,6 +8,7 @@
 --   2024-08-15 -> exactly one row: 10.00, Shopping, 'Bought potatoes'
 --   9999-08-15 -> no rows
 --   2099       -> no rows
+--   2025-08    -> one row (99.00), kept apart from 2024-08 in the monthly totals
 
 INSERT INTO expenses (expense_date, amount, category, notes) VALUES
     ('2024-08-01', 1200.00, 'Rent',          'Monthly apartment rent'),
@@ -21,4 +22,5 @@ INSERT INTO expenses (expense_date, amount, category, notes) VALUES
     ('2024-09-01', 1300.00, 'Rent',          'Monthly apartment rent'),
     ('2024-09-03',   95.00, 'Shopping',      'Grocery shopping'),
     ('2024-09-05',   70.00, 'Transport',     'Fuel refill'),
-    ('2024-09-16',   55.00, 'Entertainment', 'Bowling');
+    ('2024-09-16',   55.00, 'Entertainment', 'Bowling'),
+    ('2025-08-10',   99.00, 'Food',          'Next year');

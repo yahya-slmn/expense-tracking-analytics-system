@@ -144,6 +144,18 @@ def test_connection_is_closed_when_a_read_fails(install):
     db.connections[0].close.assert_called_once()
 
 
+def test_monthly_totals_are_grouped_by_year_and_month(install):
+    db = install(FakeDatabase([]))
+
+    db_helper.fetch_expenses_by_months()
+
+    sql = " ".join(db.connections[0].cursor.return_value.execute.call_args.args[0].split()).upper()
+    assert "GROUP BY YEAR(EXPENSE_DATE), MONTH(EXPENSE_DATE)" in sql, (
+        f"monthly totals add up the same month of different years: {sql}"
+    )
+    assert "YEAR(EXPENSE_DATE) AS YEAR" in sql
+
+
 def test_notes_text_is_not_logged(install, caplog):
     install(FakeDatabase([]))
     caplog.set_level(logging.DEBUG, logger="db_helper")
