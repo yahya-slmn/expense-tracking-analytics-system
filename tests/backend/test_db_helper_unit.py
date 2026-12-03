@@ -22,11 +22,12 @@ BUS = (OTHER_DAY, 3.5, "Transport", "Bus ticket")
 
 
 class FakeDatabase:
-    def __init__(self, rows, fail_on_insert_number=None, fail_on_select=False):
+    def __init__(self, rows, fail_on_insert_number=None, fail_on_select=False, fail_on_rollback=False):
         self.committed = list(rows)
         self.connections = []
         self.fail_on_insert_number = fail_on_insert_number
         self.fail_on_select = fail_on_select
+        self.fail_on_rollback = fail_on_rollback
         self.inserts_seen = 0
 
     def connect(self, **_settings):
@@ -49,6 +50,8 @@ class FakeDatabase:
             self.committed = list(working["rows"])
 
         def rollback():
+            if self.fail_on_rollback:
+                raise mysql.connector.Error("simulated rollback failure")
             working["rows"] = list(self.committed)
 
         conn.cursor.return_value.execute.side_effect = execute
@@ -114,6 +117,21 @@ def test_get_db_cursor_rolls_back_and_closes_on_error(install):
     conn.commit.assert_not_called()
     conn.rollback.assert_called_once()
     conn.close.assert_called_once()
+    assert db.committed == [POTATOES]
+
+
+def test_failed_rollback_keeps_the_original_error_and_logs_it(install, caplog):
+    db = install(FakeDatabase([POTATOES], fail_on_insert_number=1, fail_on_rollback=True))
+    caplog.set_level(logging.DEBUG, logger="db_helper")
+
+    with pytest.raises(mysql.connector.Error) as raised:
+        server.add_or_update_expense(DAY, new_day((12.0, "Food", "Lunch")))
+
+    assert "simulated insert failure" in str(raised.value), (
+        f"the rollback failure replaced the original error: {raised.value}"
+    )
+    assert "rollback failed" in caplog.text.lower(), "the rollback failure was not logged"
+    db.connections[0].close.assert_called_once()
     assert db.committed == [POTATOES]
 
 
