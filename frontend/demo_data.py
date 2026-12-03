@@ -18,16 +18,28 @@ SESSION_NOTICE = (
 
 
 def _load_sample():
+    """Read the sample CSV; return (expenses, number of rows skipped).
+
+    Dates may be written as 8/1/2024 or 2024-08-01; the app works with
+    2024-08-01. Rows whose date is in neither format are skipped.
+    """
     df = pd.read_csv(DATA_PATH)
-    # The CSV stores dates as 8/1/2024; the app works with 2024-08-01.
-    df["expense_date"] = pd.to_datetime(df["expense_date"], format="%m/%d/%Y").dt.strftime("%Y-%m-%d")
-    return df
+    raw = df["expense_date"].astype(str).str.strip()
+    dates = pd.to_datetime(raw, format="%m/%d/%Y", errors="coerce")
+    dates = dates.fillna(pd.to_datetime(raw, format="%Y-%m-%d", errors="coerce"))
+    readable = dates.notna()
+    df = df[readable].copy()
+    df["expense_date"] = dates[readable].dt.strftime("%Y-%m-%d")
+    return df.reset_index(drop=True), int((~readable).sum())
 
 
 def get_expenses():
     """This visitor's expenses, starting from the sample CSV. Returns a copy."""
     if SESSION_KEY not in st.session_state:
-        st.session_state[SESSION_KEY] = _load_sample()
+        expenses, skipped = _load_sample()
+        st.session_state[SESSION_KEY] = expenses
+        if skipped:
+            st.warning(f"{skipped} row(s) in the sample data had an unreadable date and were skipped.")
     return st.session_state[SESSION_KEY].copy()
 
 
