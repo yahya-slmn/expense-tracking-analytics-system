@@ -25,7 +25,7 @@ def analytics_months_tab():
 
     st.bar_chart(
         chart_df.set_index("Month Name")["amount"],
-        use_container_width=True
+        width="stretch"
     )
 
     grouped.columns = ["Month", "Total", "Month Name"]

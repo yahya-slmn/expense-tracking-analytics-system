@@ -32,7 +32,7 @@ def analytics_category_tab():
 
         st.title("Expense Breakdown By Category")
 
-        st.bar_chart(data = df_sorted.set_index("Category")['Percentage'], use_container_width = True)
+        st.bar_chart(data = df_sorted.set_index("Category")['Percentage'], width="stretch")
 
         df_sorted["Total"] = df_sorted["Total"].map("{:.2f}".format)
         df_sorted["Percentage"] = df_sorted["Percentage"].map("{:.2f}".format)

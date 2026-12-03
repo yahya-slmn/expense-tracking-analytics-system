@@ -14,7 +14,7 @@ def add_update_tab():
         st.error("Failed to retrieve expenses")
         existing_expenses = []
 
-    categories = ["Rent", "Food", "Shopping", "Entertainment", "Other"]
+    categories = ["Rent", "Food", "Shopping", "Entertainment", "Transport", "Other"]
 
     with st.form(key="expense_form"):
         col1, col2, col3 = st.columns(3)
