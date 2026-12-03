@@ -1,4 +1,20 @@
-from backend import db_helper
+"""Tests that talk to a real MySQL database.
+
+They are skipped unless DB_HOST is set. To run them, load db/schema.sql and
+db/seed.sql into an empty database (see README) and set DB_HOST, DB_USER,
+DB_PASSWORD and DB_NAME.
+"""
+import os
+
+import pytest
+
+import db_helper
+
+pytestmark = [
+    pytest.mark.integration,
+    pytest.mark.skipif(not os.getenv("DB_HOST"), reason="needs a live MySQL database: set DB_HOST"),
+]
+
 
 def test_fetch_expenses_for_date_aug_15():
     expenses = db_helper.fetch_expenses_for_date("2024-08-15")
