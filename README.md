@@ -37,7 +37,7 @@ database.
 
 # Run it locally
 
-You need Python 3.10 or newer (tested with 3.11). Run every command from the repository root.
+You need Python 3.11 or newer (tested with 3.11). Run every command from the repository root.
 
 ```bash
 git clone https://github.com/yahya-slmn/expense-tracking-analytics-system.git
