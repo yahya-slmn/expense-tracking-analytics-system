@@ -47,3 +47,6 @@ typing_extensions==4.16.0
 tzdata==2026.6
 urllib3==2.8.0
 uvicorn==0.42.0
+# Streamlit needs watchdog everywhere except macOS (streamlit 1.55 requires
+# watchdog>=2.1.5,<7; platform_system != "Darwin"), so it is not in the macOS freeze above.
+watchdog==6.0.0 ; platform_system != "Darwin"
