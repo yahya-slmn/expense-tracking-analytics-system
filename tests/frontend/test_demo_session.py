@@ -73,6 +73,20 @@ def test_saved_entry_stays_for_the_rest_of_this_visit(demo_dir):
     assert not at.exception, at.exception
 
 
+def test_mixed_date_formats_in_the_csv_do_not_crash_the_demo(demo_dir):
+    csv = demo_dir / "data" / "sample_expenses.csv"
+    with csv.open("a") as f:
+        f.write("2024-08-01,4321,Food,ISO dated row\n")
+        f.write("not-a-date,5,Food,unreadable date\n")
+
+    at = open_visit()
+
+    assert not at.exception, at.exception
+    amounts = [n.value for n in at.number_input]
+    assert NEW_AMOUNT in amounts, f"the 2024-08-01 row written as ISO is missing: {amounts}"
+    assert any("1 row" in str(w.value) for w in at.warning), "no warning about the skipped row"
+
+
 def test_page_says_changes_last_only_for_this_visit(demo_dir):
     at = open_visit()
 
