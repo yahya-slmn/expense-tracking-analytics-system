@@ -69,7 +69,13 @@ def test_saved_entry_stays_for_the_rest_of_this_visit(demo_dir):
 
     at.run()
 
-    assert at.number_input[0].value == NEW_AMOUNT
+    # Check the stored data, not the form: Streamlit keeps a widget's value by
+    # its key even if saving stored nothing.
+    stored = at.session_state["expenses"]
+    day = stored[stored["expense_date"] == "2024-08-01"]
+    assert NEW_AMOUNT in day["amount"].tolist(), (
+        f"saving did not store the new amount for 2024-08-01: {day.to_dict('records')}"
+    )
     assert not at.exception, at.exception
 
 
