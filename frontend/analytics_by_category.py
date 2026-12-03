@@ -1,13 +1,13 @@
 import streamlit as st
 from datetime import datetime
 import pandas as pd
-import os
 
-DATA_PATH = os.path.join("data", "sample_expenses.csv")
+from demo_data import get_expenses
+
 
 def analytics_category_tab():
 
-    df = pd.read_csv(DATA_PATH)
+    df = get_expenses()
 
     df["expense_date"] = pd.to_datetime(df["expense_date"])
 

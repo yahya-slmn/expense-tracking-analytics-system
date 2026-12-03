@@ -1,15 +1,15 @@
 import streamlit as st
 import pandas as pd
 import calendar
-import os
 
-DATA_PATH = os.path.join("data", "sample_expenses.csv")
+from demo_data import get_expenses
+
 
 def analytics_months_tab():
 
     st.title("Expense Breakdown By Months")
 
-    df = pd.read_csv(DATA_PATH)
+    df = get_expenses()
 
     df["expense_date"] = pd.to_datetime(df["expense_date"])
 
