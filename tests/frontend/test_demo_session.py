@@ -10,6 +10,7 @@ from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
+import requests
 from streamlit.testing.v1 import AppTest
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -175,6 +176,30 @@ def test_api_monthly_chart_keeps_months_in_date_order(api_pages, monkeypatch):
     sort = months_chart_sort(at)
     assert sort is None, f"the API months chart sorts its labels instead of keeping date order: sort={sort!r}"
     assert not at.exception, at.exception
+
+
+def failed_status():
+    response = MagicMock(status_code=500)
+    response.json.side_effect = ValueError("no JSON body")
+    return MagicMock(return_value=response)
+
+
+@pytest.mark.parametrize(
+    "failing_get",
+    [
+        pytest.param(failed_status, id="error-status"),
+        pytest.param(lambda: MagicMock(side_effect=requests.ConnectionError("backend down")), id="connection-error"),
+        pytest.param(lambda: MagicMock(side_effect=requests.Timeout("backend too slow")), id="timeout"),
+    ],
+)
+def test_api_months_page_shows_an_error_when_the_backend_call_fails(api_pages, monkeypatch, failing_get):
+    monkeypatch.setattr("requests.get", failing_get())
+
+    at = AppTest.from_string(API_MONTHS_PAGE, default_timeout=60)
+    at.run()
+
+    assert not at.exception, f"the page crashed when the backend call failed: {at.exception}"
+    assert at.error, "the page shows no error message when the backend call fails"
 
 
 def test_category_chart_keeps_the_percentage_order(demo_dir):
