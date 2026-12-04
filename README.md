@@ -119,8 +119,10 @@ The same tests run on every pull request and every push to `main` (GitHub Action
     fails, connections are always closed, notes are not written to the log, monthly totals keep
     years apart, and a failed rollback logs only error class names and numbers (no message, no
     traceback) while the original error is still raised.
-  - `test_logging_setup.py`: `server.log` rotates at 1 MB and keeps 3 old files, and `server.log`
-    and its old files are git-ignored.
+  - `test_logging_setup.py`: `server.log` rotates at 1 MB and keeps 3 old files; `.gitignore`
+    ignores `server.log` and its old files, `.env` and `.env.*`, `.streamlit/secrets.toml`, `.venv/`
+    and `.venv-tools/`, but not `.env.example`, `.streamlit/config.toml` or a file such as
+    `server.logic.py`.
 - `tests/frontend/` runs the pages in-process with Streamlit's `AppTest`; no server or backend is needed.
   - `test_demo_session.py`, demo page: saving never writes `data/sample_expenses.csv`, one visitor
     never sees another's entries, mixed date formats in the CSV do not crash the page, monthly
@@ -131,6 +133,11 @@ The same tests run on every pull request and every push to `main` (GitHub Action
     page posts to `/analytics/`, and an error status, connection error or timeout shows an error
     instead of crashing the page (if the day does not load, the add/update page offers no save form).
   - `test_streamlit_config.py`: `.streamlit/config.toml` turns off Streamlit's usage statistics.
+- `tests/test_requirements.py`: every package in `requirements.txt` and `requirements-dev.txt` is
+  pinned to one version and has a sha256 hash.
+- `tests/test_ci_workflow.py`: `.github/workflows/tests.yml` runs on pull requests and pushes to
+  `main` only, with a read-only token, no secrets, actions pinned to full commit SHAs, checkout
+  without a kept token, hashed wheels-only installs, and `run:` values that are valid YAML.
 - `tests/integration/` needs a real MySQL database loaded with `db/schema.sql` and `db/seed.sql`.
   These tests are skipped unless `DB_HOST` is set; set the four `DB_*` variables above to run them.
 
@@ -198,7 +205,13 @@ expense-tracking-analytics-system/
 │   ├── backend/              # no database needed
 │   ├── frontend/             # no database needed
 │   ├── integration/          # needs MySQL; skipped unless DB_HOST is set
-│   └── conftest.py
+│   ├── conftest.py
+│   ├── test_ci_workflow.py   # checks the CI workflow file
+│   └── test_requirements.py  # every package pinned and hashed
+│
+├── .github/
+│   └── workflows/
+│       └── tests.yml         # runs the tests on pull requests and pushes to main
 │
 ├── .streamlit/
 │   └── config.toml           # Streamlit settings: usage statistics off

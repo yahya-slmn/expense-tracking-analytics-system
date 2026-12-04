@@ -1,4 +1,6 @@
-"""server.log must not grow without limit, and no log file may be committed."""
+"""server.log must not grow without limit, and .gitignore keeps private and generated files
+(logs, .env files, Streamlit secrets, virtual environments) out of git while files that belong
+in the repository (.env.example, .streamlit/config.toml) stay in."""
 import logging
 import subprocess
 from logging.handlers import RotatingFileHandler

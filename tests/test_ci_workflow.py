@@ -40,7 +40,9 @@ def test_run_commands_with_colon_space_are_quoted():
     # parse the file (e.g. "--only-binary :all: -r requirements.txt").
     for value in re.findall(r"^\s*run:\s*(.+)$", workflow_text(), re.M):
         if value[0] not in "'\"|>":
-            assert ": " not in value, f"unquoted run value contains ': ', which breaks the YAML: {value}"
+            assert ": " not in value and not value.rstrip().endswith(":"), (
+                f"unquoted run value contains ': ' or ends with ':', which breaks the YAML: {value}"
+            )
 
 
 def test_checkout_does_not_keep_the_token():
