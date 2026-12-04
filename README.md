@@ -107,11 +107,24 @@ Open http://127.0.0.1:8501.
 .venv/bin/python -m pytest -v -rs
 ```
 
-- `tests/backend/` tests `backend/db_helper.py` with a fake MySQL connection (`unittest.mock`), so no
-  database is needed. They check that saving one day is a single transaction that is rolled back if
-  any insert fails, that connections are always closed, and that notes are not written to the log.
-- `tests/frontend/` runs the demo page in-process with Streamlit's `AppTest` and checks that saving
-  never writes `data/sample_expenses.csv` and that one visitor never sees another's entries.
+- `tests/backend/` needs no database.
+  - `test_db_helper_unit.py` tests `backend/db_helper.py` with a fake MySQL connection
+    (`unittest.mock`): saving one day is a single transaction that is rolled back if any insert
+    fails, connections are always closed, notes are not written to the log, monthly totals keep
+    years apart, and a failed rollback logs only error class names and numbers (no message, no
+    traceback) while the original error is still raised.
+  - `test_logging_setup.py`: `server.log` rotates at 1 MB and keeps 3 old files, and `server.log`
+    and its old files are git-ignored.
+- `tests/frontend/` runs the pages in-process with Streamlit's `AppTest`; no server or backend is needed.
+  - `test_demo_session.py`, demo page: saving never writes `data/sample_expenses.csv`, one visitor
+    never sees another's entries, mixed date formats in the CSV do not crash the page, monthly
+    totals keep years apart, the charts keep date and percentage order, and the page shows its
+    notices.
+  - `test_demo_session.py`, API pages (`frontend/api_version/`, backend replies faked with
+    `unittest.mock`): the charts keep their order, every backend call has a timeout, the category
+    page posts to `/analytics/`, and an error status, connection error or timeout shows an error
+    instead of crashing the page (the add/update page then offers no save form).
+  - `test_streamlit_config.py`: `.streamlit/config.toml` turns off Streamlit's usage statistics.
 - `tests/integration/` needs a real MySQL database loaded with `db/schema.sql` and `db/seed.sql`.
   These tests are skipped unless `DB_HOST` is set; set the four `DB_*` variables above to run them.
 
