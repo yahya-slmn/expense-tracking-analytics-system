@@ -80,7 +80,8 @@ Open http://127.0.0.1:8501.
    export DB_NAME=expense_manager
    ```
 
-3. Start the backend (it writes its log to `server.log` in the current folder):
+3. Start the backend (it writes its log to `server.log` in the current folder; at 1 MB the log
+   is rotated and only the 3 most recent old files are kept):
 
    ```bash
    .venv/bin/uvicorn server:app --app-dir backend --host 127.0.0.1 --port 8000
