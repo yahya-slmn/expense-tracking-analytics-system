@@ -114,15 +114,23 @@ def test_monthly_totals_keep_years_apart(demo_dir):
     assert not at.exception, at.exception
 
 
-def months_chart_sort(at):
-    """The x-axis sort setting of the bar chart whose x axis is "Month Name"."""
+def chart_sort(at, x_field):
+    """The x-axis sort setting of the bar chart whose x axis is x_field."""
     seen = []
     for chart in at.get("vega_lite_chart"):
         x = json.loads(chart.proto.spec).get("encoding", {}).get("x", {})
-        if x.get("field") == "Month Name":
+        if x.get("field") == x_field:
             return x.get("sort", "<not set: Altair sorts the labels alphabetically>")
         seen.append(x)
-    raise AssertionError(f"no bar chart with a 'Month Name' x axis on the page; x encodings: {seen}")
+    raise AssertionError(f"no bar chart with a {x_field!r} x axis on the page; x encodings: {seen}")
+
+
+def months_chart_sort(at):
+    return chart_sort(at, "Month Name")
+
+
+def click(at, label):
+    next(b for b in at.button if b.label == label).click().run()
 
 
 def test_monthly_chart_keeps_months_in_date_order(demo_dir):
@@ -166,6 +174,41 @@ def test_api_monthly_chart_keeps_months_in_date_order(api_pages, monkeypatch):
 
     sort = months_chart_sort(at)
     assert sort is None, f"the API months chart sorts its labels instead of keeping date order: sort={sort!r}"
+    assert not at.exception, at.exception
+
+
+def test_category_chart_keeps_the_percentage_order(demo_dir):
+    at = open_visit()
+
+    click(at, "Get Analytics")
+
+    # The code sorts categories by percentage; the chart must keep that order.
+    sort = chart_sort(at, "category")
+    assert sort is None, f"the category chart re-sorts its bars instead of keeping percentage order: sort={sort!r}"
+    assert not at.exception, at.exception
+
+
+API_CATEGORY_PAGE = """
+from analytics_by_category_api import analytics_category_tab
+analytics_category_tab()
+"""
+
+
+def test_api_category_chart_keeps_the_percentage_order(api_pages, monkeypatch):
+    response = MagicMock(status_code=200)
+    response.json.return_value = {
+        "Food": {"total": 30.0, "percentage": 30.0},
+        "Rent": {"total": 60.0, "percentage": 60.0},
+        "Transport": {"total": 10.0, "percentage": 10.0},
+    }
+    monkeypatch.setattr("requests.post", MagicMock(return_value=response))
+    at = AppTest.from_string(API_CATEGORY_PAGE, default_timeout=60)
+    at.run()
+
+    click(at, "Get Analytics")
+
+    sort = chart_sort(at, "Category")
+    assert sort is None, f"the API category chart re-sorts its bars instead of keeping percentage order: sort={sort!r}"
     assert not at.exception, at.exception
 
 
