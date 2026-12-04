@@ -35,6 +35,14 @@ def test_every_action_is_pinned_to_a_full_commit_sha_with_its_tag():
         assert re.search(r"#\s*v\d+\.\d+\.\d+", rest), f"no release tag comment for {ref}"
 
 
+def test_run_commands_with_colon_space_are_quoted():
+    # In a plain (unquoted) YAML value, ": " starts a mapping, so GitHub cannot
+    # parse the file (e.g. "--only-binary :all: -r requirements.txt").
+    for value in re.findall(r"^\s*run:\s*(.+)$", workflow_text(), re.M):
+        if value[0] not in "'\"|>":
+            assert ": " not in value, f"unquoted run value contains ': ', which breaks the YAML: {value}"
+
+
 def test_checkout_does_not_keep_the_token():
     assert re.search(r"persist-credentials:\s*false", workflow_text())
 
