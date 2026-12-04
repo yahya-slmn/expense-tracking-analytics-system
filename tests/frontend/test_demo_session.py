@@ -14,6 +14,7 @@ from streamlit.testing.v1 import AppTest
 
 ROOT = Path(__file__).resolve().parents[2]
 APP = ROOT / "frontend" / "app.py"
+API_DIR = ROOT / "frontend" / "api_version"
 REAL_CSV = ROOT / "data" / "sample_expenses.csv"
 NEW_AMOUNT = 4321.0
 HOSTING_NOTICE = (
@@ -138,15 +139,19 @@ def test_monthly_chart_keeps_months_in_date_order(demo_dir):
     assert not at.exception, at.exception
 
 
+@pytest.fixture
+def api_pages(monkeypatch):
+    """Make frontend/api_version importable for one test; pytest removes it from sys.path afterwards."""
+    monkeypatch.syspath_prepend(str(API_DIR))
+
+
 API_MONTHS_PAGE = """
-import sys
-sys.path.insert(0, {api_dir!r})
 from analytics_by_months_api import analytics_months_tab
 analytics_months_tab()
 """
 
 
-def test_api_monthly_chart_keeps_months_in_date_order(monkeypatch):
+def test_api_monthly_chart_keeps_months_in_date_order(api_pages, monkeypatch):
     rows = [
         {"year": 2024, "month": 8, "total_expense": 10.0},
         {"year": 2024, "month": 9, "total_expense": 20.0},
@@ -155,9 +160,8 @@ def test_api_monthly_chart_keeps_months_in_date_order(monkeypatch):
     response = MagicMock(status_code=200)
     response.json.return_value = rows
     monkeypatch.setattr("requests.get", MagicMock(return_value=response))
-    script = API_MONTHS_PAGE.format(api_dir=str(ROOT / "frontend" / "api_version"))
 
-    at = AppTest.from_string(script, default_timeout=60)
+    at = AppTest.from_string(API_MONTHS_PAGE, default_timeout=60)
     at.run()
 
     sort = months_chart_sort(at)
