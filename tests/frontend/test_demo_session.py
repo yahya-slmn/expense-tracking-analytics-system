@@ -16,7 +16,10 @@ ROOT = Path(__file__).resolve().parents[2]
 APP = ROOT / "frontend" / "app.py"
 REAL_CSV = ROOT / "data" / "sample_expenses.csv"
 NEW_AMOUNT = 4321.0
-HOSTING_NOTICE = "What you type here is processed by the hosting service for this visit only."
+HOSTING_NOTICE = (
+    "This app keeps what you type only for this visit; the page runs on a hosting service. "
+    "Please don't enter real personal details."
+)
 
 
 @pytest.fixture
@@ -173,7 +176,7 @@ def test_page_says_changes_last_only_for_this_visit(demo_dir):
     assert not at.exception, at.exception
 
 
-def test_page_says_the_hosting_service_processes_what_visitors_type(demo_dir):
+def test_page_says_where_it_runs_and_asks_for_no_real_personal_details(demo_dir):
     at = open_visit()
 
     texts = [str(e.value) for kind in ("info", "caption", "markdown", "warning") for e in getattr(at, kind)]
