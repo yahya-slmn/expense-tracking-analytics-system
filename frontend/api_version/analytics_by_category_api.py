@@ -20,7 +20,14 @@ def analytics_category_tab():
             "end_date": end_date.strftime("%Y-%m-%d")
         }
 
-        response = requests.post(f"{API_URL}/analytics", json=payload, timeout=TIMEOUT_SECONDS)
+        try:
+            response = requests.post(f"{API_URL}/analytics/", json=payload, timeout=TIMEOUT_SECONDS)
+        except requests.RequestException:
+            st.error("Could not reach the backend; no expense data available")
+            return
+        if response.status_code != 200:
+            st.error("No expense data available")
+            return
         response = response.json()
 
         data = {
