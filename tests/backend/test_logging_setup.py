@@ -1,10 +1,24 @@
-"""server.log must not grow without limit."""
+"""server.log must not grow without limit, and no log file may be committed."""
 import logging
+import subprocess
 from logging.handlers import RotatingFileHandler
+from pathlib import Path
 
 import pytest
 
 from logging_setup import setup_logger
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+@pytest.mark.parametrize("name", ["server.log", "server.log.1", "server.log.2", "server.log.3"])
+def test_log_files_are_git_ignored(name):
+    # --no-index: check the ignore rules even though the file does not exist.
+    result = subprocess.run(
+        ["git", "check-ignore", "--no-index", "--quiet", name],
+        cwd=ROOT, capture_output=True, text=True,
+    )
+    assert result.returncode == 0, f"{name} is not ignored by .gitignore (git check-ignore exit {result.returncode})"
 
 
 @pytest.fixture
