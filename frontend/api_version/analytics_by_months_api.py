@@ -9,13 +9,16 @@ API_URL = "http://localhost:8000"
 
 def analytics_months_tab():
     st.title("Expense Breakdown By Months")
-    responses = requests.get(f"{API_URL}/analytics_by_months/")
+    try:
+        responses = requests.get(f"{API_URL}/analytics_by_months/")
+    except requests.RequestException:
+        st.error("Could not reach the backend; no expense data available")
+        return
 
-    if responses.status_code == 200:
-        response = responses.json()
-        # st.write(response)
-    else:
+    if responses.status_code != 200:
         st.error("No expense data available")
+        return
+    response = responses.json()
 
     data = {
         "Month Name": [f'{calendar.month_name[item["month"]]} {item["year"]}' for item in response],
