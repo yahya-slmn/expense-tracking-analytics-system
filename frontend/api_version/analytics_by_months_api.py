@@ -5,12 +5,13 @@ import pandas as pd
 import calendar
 
 API_URL = "http://localhost:8000"
+TIMEOUT_SECONDS = 10  # give up on the backend instead of hanging the page
 
 
 def analytics_months_tab():
     st.title("Expense Breakdown By Months")
     try:
-        responses = requests.get(f"{API_URL}/analytics_by_months/")
+        responses = requests.get(f"{API_URL}/analytics_by_months/", timeout=TIMEOUT_SECONDS)
     except requests.RequestException:
         st.error("Could not reach the backend; no expense data available")
         return

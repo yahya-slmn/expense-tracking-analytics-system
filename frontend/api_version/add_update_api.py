@@ -3,10 +3,11 @@ from datetime import datetime
 import requests
 
 API_URL = "http://localhost:8000"
+TIMEOUT_SECONDS = 10  # give up on the backend instead of hanging the page
 
 def add_update_tab():
     selected_date = st.date_input("Enter Date", datetime(2024, 8, 1), label_visibility="collapsed")
-    response = requests.get(f"{API_URL}/expenses/{selected_date}")
+    response = requests.get(f"{API_URL}/expenses/{selected_date}", timeout=TIMEOUT_SECONDS)
     if response.status_code == 200:
         existing_expenses = response.json()
         # st.write(existing_expenses)
@@ -58,7 +59,8 @@ def add_update_tab():
         submit_button = st.form_submit_button()
         if submit_button:
             filtered_expenses = [expense for expense in expenses if expense['amount'] > 0.0]
-            response = requests.post(f"{API_URL}/expenses/{selected_date}", json=filtered_expenses)
+            response = requests.post(f"{API_URL}/expenses/{selected_date}", json=filtered_expenses,
+                                     timeout=TIMEOUT_SECONDS)
             if response.status_code == 200:
                 st.success("Expenses updated Successfully")
             else:

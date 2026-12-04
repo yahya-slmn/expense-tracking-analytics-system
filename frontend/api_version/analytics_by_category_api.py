@@ -5,6 +5,7 @@ import pandas as pd
 
 
 API_URL = "http://localhost:8000"
+TIMEOUT_SECONDS = 10  # give up on the backend instead of hanging the page
 
 def analytics_category_tab():
     col1, col2 = st.columns(2)
@@ -19,7 +20,7 @@ def analytics_category_tab():
             "end_date": end_date.strftime("%Y-%m-%d")
         }
 
-        response = requests.post(f"{API_URL}/analytics", json=payload)
+        response = requests.post(f"{API_URL}/analytics", json=payload, timeout=TIMEOUT_SECONDS)
         response = response.json()
 
         data = {
