@@ -1,0 +1,5 @@
+# The app's packages plus the test runner. requirements-dev.txt is compiled
+# from this file with hashes, like requirements.txt; the exact command is at
+# the top of requirements-dev.txt.
+-r requirements.in
+pytest==9.0.2

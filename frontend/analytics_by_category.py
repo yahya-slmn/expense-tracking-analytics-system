@@ -1,13 +1,13 @@
 import streamlit as st
 from datetime import datetime
 import pandas as pd
-import os
 
-DATA_PATH = os.path.join("data", "sample_expenses.csv")
+from demo_data import get_expenses
+
 
 def analytics_category_tab():
 
-    df = pd.read_csv(DATA_PATH)
+    df = get_expenses()
 
     df["expense_date"] = pd.to_datetime(df["expense_date"])
 
@@ -38,7 +38,8 @@ def analytics_category_tab():
 
         st.bar_chart(
             grouped.set_index("category")["percentage"],
-            use_container_width=True
+            width="stretch",
+            sort=False,  # keep the percentage order; the default sorts the labels alphabetically
         )
 
         grouped["amount"] = grouped["amount"].map("{:.2f}".format)

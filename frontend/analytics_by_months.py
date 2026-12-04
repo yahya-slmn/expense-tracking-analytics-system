@@ -1,23 +1,26 @@
 import streamlit as st
 import pandas as pd
 import calendar
-import os
 
-DATA_PATH = os.path.join("data", "sample_expenses.csv")
+from demo_data import get_expenses
+
 
 def analytics_months_tab():
 
     st.title("Expense Breakdown By Months")
 
-    df = pd.read_csv(DATA_PATH)
+    df = get_expenses()
 
     df["expense_date"] = pd.to_datetime(df["expense_date"])
 
+    df["year"] = df["expense_date"].dt.year
     df["month"] = df["expense_date"].dt.month
 
-    grouped = df.groupby("month")["amount"].sum().reset_index()
+    grouped = df.groupby(["year", "month"])["amount"].sum().reset_index()
 
-    grouped["Month Name"] = grouped["month"].apply(lambda x: calendar.month_name[x])
+    grouped["Month Name"] = grouped.apply(
+        lambda row: f"{calendar.month_name[int(row['month'])]} {int(row['year'])}", axis=1
+    )
 
     chart_df = grouped.copy()
 
@@ -25,9 +28,10 @@ def analytics_months_tab():
 
     st.bar_chart(
         chart_df.set_index("Month Name")["amount"],
-        use_container_width=True
+        width="stretch",
+        sort=False,  # keep date order; the default sorts the labels alphabetically
     )
 
-    grouped.columns = ["Month", "Total", "Month Name"]
+    grouped = grouped.rename(columns={"amount": "Total"})
 
     st.table(grouped[["Month Name", "Total"]])

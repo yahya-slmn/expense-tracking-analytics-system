@@ -1,0 +1,11 @@
+# The packages the app uses directly, each pinned. requirements.txt is compiled
+# from this file, with every dependency pinned and hashed; the exact command is
+# at the top of requirements.txt. To change a version, edit this file and
+# compile again.
+fastapi==0.135.2               # backend/server.py
+mysql-connector-python==9.6.0  # backend/db_helper.py
+pandas==2.3.3                  # frontend/
+pydantic==2.12.5               # backend/server.py
+requests==2.32.5               # frontend/api_version/
+streamlit==1.55.0              # frontend/
+uvicorn==0.42.0                # not imported: runs the backend (uvicorn server:app, see README)

@@ -1,15 +1,9 @@
 import streamlit as st
 from datetime import datetime
 import pandas as pd
-import os
 
-DATA_PATH = os.path.join("data", "sample_expenses.csv")
+from demo_data import get_expenses, set_expenses
 
-def load_data():
-    return pd.read_csv(DATA_PATH)
-
-def save_data(df):
-    df.to_csv(DATA_PATH, index=False)
 
 def add_update_tab():
     selected_date = st.date_input(
@@ -18,7 +12,7 @@ def add_update_tab():
         label_visibility="collapsed"
     )
 
-    df = load_data()
+    df = get_expenses()
 
     selected_date_str = selected_date.strftime("%Y-%m-%d")
 
@@ -60,7 +54,7 @@ def add_update_tab():
                     min_value=0.0,
                     step=1.0,
                     value=float(amount),
-                    key=f"amount_{i}",
+                    key=f"amount_{i}_{selected_date_str}",
                     label_visibility="collapsed"
                 )
 
@@ -69,7 +63,7 @@ def add_update_tab():
                     "Category",
                     options=categories,
                     index=categories.index(category),
-                    key=f"category_{i}",
+                    key=f"category_{i}_{selected_date_str}",
                     label_visibility="collapsed"
                 )
 
@@ -77,7 +71,7 @@ def add_update_tab():
                 notes_input = st.text_input(
                     "Notes",
                     value=notes,
-                    key=f"notes_{i}",
+                    key=f"notes_{i}_{selected_date_str}",
                     label_visibility="collapsed"
                 )
 
@@ -99,6 +93,6 @@ def add_update_tab():
 
             updated_df = pd.concat([df, new_df], ignore_index=True)
 
-            save_data(updated_df)
+            set_expenses(updated_df)
 
             st.success("Expenses updated successfully!")

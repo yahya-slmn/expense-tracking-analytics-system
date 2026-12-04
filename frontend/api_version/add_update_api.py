@@ -3,18 +3,23 @@ from datetime import datetime
 import requests
 
 API_URL = "http://localhost:8000"
+TIMEOUT_SECONDS = 10  # give up on the backend instead of hanging the page
 
 def add_update_tab():
     selected_date = st.date_input("Enter Date", datetime(2024, 8, 1), label_visibility="collapsed")
-    response = requests.get(f"{API_URL}/expenses/{selected_date}")
-    if response.status_code == 200:
-        existing_expenses = response.json()
-        # st.write(existing_expenses)
-    else:
+    # If the day does not load, stop: saving the form would replace the day's
+    # expenses with whatever is typed.
+    try:
+        response = requests.get(f"{API_URL}/expenses/{selected_date}", timeout=TIMEOUT_SECONDS)
+    except requests.RequestException:
+        st.error("Could not reach the backend; failed to retrieve expenses")
+        return
+    if response.status_code != 200:
         st.error("Failed to retrieve expenses")
-        existing_expenses = []
+        return
+    existing_expenses = response.json()
 
-    categories = ["Rent", "Food", "Shopping", "Entertainment", "Other"]
+    categories = ["Rent", "Food", "Shopping", "Entertainment", "Transport", "Other"]
 
     with st.form(key="expense_form"):
         col1, col2, col3 = st.columns(3)
@@ -58,7 +63,14 @@ def add_update_tab():
         submit_button = st.form_submit_button()
         if submit_button:
             filtered_expenses = [expense for expense in expenses if expense['amount'] > 0.0]
-            response = requests.post(f"{API_URL}/expenses/{selected_date}", json=filtered_expenses)
+            try:
+                response = requests.post(f"{API_URL}/expenses/{selected_date}", json=filtered_expenses,
+                                         timeout=TIMEOUT_SECONDS)
+            except requests.RequestException:
+                # After a timeout the backend may still have saved the day.
+                st.error("Could not confirm the save: the backend did not answer. "
+                         "Reload the day to check what was saved.")
+                return
             if response.status_code == 200:
                 st.success("Expenses updated Successfully")
             else:

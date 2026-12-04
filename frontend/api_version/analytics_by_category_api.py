@@ -5,6 +5,7 @@ import pandas as pd
 
 
 API_URL = "http://localhost:8000"
+TIMEOUT_SECONDS = 10  # give up on the backend instead of hanging the page
 
 def analytics_category_tab():
     col1, col2 = st.columns(2)
@@ -19,7 +20,14 @@ def analytics_category_tab():
             "end_date": end_date.strftime("%Y-%m-%d")
         }
 
-        response = requests.post(f"{API_URL}/analytics", json=payload)
+        try:
+            response = requests.post(f"{API_URL}/analytics/", json=payload, timeout=TIMEOUT_SECONDS)
+        except requests.RequestException:
+            st.error("Could not reach the backend; no expense data available")
+            return
+        if response.status_code != 200:
+            st.error("No expense data available")
+            return
         response = response.json()
 
         data = {
@@ -32,7 +40,8 @@ def analytics_category_tab():
 
         st.title("Expense Breakdown By Category")
 
-        st.bar_chart(data = df_sorted.set_index("Category")['Percentage'], use_container_width = True)
+        # sort=False keeps the percentage order; the default sorts the labels alphabetically.
+        st.bar_chart(data = df_sorted.set_index("Category")['Percentage'], width="stretch", sort=False)
 
         df_sorted["Total"] = df_sorted["Total"].map("{:.2f}".format)
         df_sorted["Percentage"] = df_sorted["Percentage"].map("{:.2f}".format)
