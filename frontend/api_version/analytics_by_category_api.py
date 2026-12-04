@@ -32,7 +32,8 @@ def analytics_category_tab():
 
         st.title("Expense Breakdown By Category")
 
-        st.bar_chart(data = df_sorted.set_index("Category")['Percentage'], width="stretch")
+        # sort=False keeps the percentage order; the default sorts the labels alphabetically.
+        st.bar_chart(data = df_sorted.set_index("Category")['Percentage'], width="stretch", sort=False)
 
         df_sorted["Total"] = df_sorted["Total"].map("{:.2f}".format)
         df_sorted["Percentage"] = df_sorted["Percentage"].map("{:.2f}".format)

@@ -38,7 +38,8 @@ def analytics_category_tab():
 
         st.bar_chart(
             grouped.set_index("category")["percentage"],
-            width="stretch"
+            width="stretch",
+            sort=False,  # keep the percentage order; the default sorts the labels alphabetically
         )
 
         grouped["amount"] = grouped["amount"].map("{:.2f}".format)
