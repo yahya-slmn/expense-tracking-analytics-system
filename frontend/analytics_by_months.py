@@ -28,7 +28,8 @@ def analytics_months_tab():
 
     st.bar_chart(
         chart_df.set_index("Month Name")["amount"],
-        width="stretch"
+        width="stretch",
+        sort=False,  # keep date order; the default sorts the labels alphabetically
     )
 
     grouped = grouped.rename(columns={"amount": "Total"})

@@ -27,6 +27,7 @@ def analytics_months_tab():
     df.index = [f'{item["year"]}-{item["month"]:02d}' for item in response]
     df["Total"] = df["Total"].map("{:.2f}".format)
 
-    st.bar_chart(data=chart_df.set_index("Month Name")['Total'], width="stretch")
+    # sort=False keeps date order; the default sorts the labels alphabetically.
+    st.bar_chart(data=chart_df.set_index("Month Name")['Total'], width="stretch", sort=False)
 
     st.table(df)
