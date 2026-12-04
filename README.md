@@ -109,6 +109,10 @@ at the top of each `.txt` file: edit the `.in` file, then run that command again
 .venv/bin/python -m pytest -v -rs
 ```
 
+The same tests run on every pull request and every push to `main` (GitHub Actions,
+`.github/workflows/tests.yml`: Ubuntu 24.04, Python 3.11, installing `requirements.txt` with
+`--require-hashes --only-binary :all:`).
+
 - `tests/backend/` needs no database.
   - `test_db_helper_unit.py` tests `backend/db_helper.py` with a fake MySQL connection
     (`unittest.mock`): saving one day is a single transaction that is rolled back if any insert
