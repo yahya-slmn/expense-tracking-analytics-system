@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[2]
 APP = ROOT / "frontend" / "app.py"
 REAL_CSV = ROOT / "data" / "sample_expenses.csv"
 NEW_AMOUNT = 4321.0
+HOSTING_NOTICE = "What you type here is processed by the hosting service for this visit only."
 
 
 @pytest.fixture
@@ -169,4 +170,13 @@ def test_page_says_changes_last_only_for_this_visit(demo_dir):
     assert any("only for this visit" in str(t) for t in texts), (
         "the page does not tell visitors their changes last only for this visit"
     )
+    assert not at.exception, at.exception
+
+
+def test_page_says_the_hosting_service_processes_what_visitors_type(demo_dir):
+    at = open_visit()
+
+    texts = [str(e.value) for kind in ("info", "caption", "markdown", "warning") for e in getattr(at, kind)]
+
+    assert any(HOSTING_NOTICE in t for t in texts), f"the page does not say: {HOSTING_NOTICE!r}"
     assert not at.exception, at.exception
