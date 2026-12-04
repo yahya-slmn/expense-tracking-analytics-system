@@ -99,8 +99,10 @@ Open http://127.0.0.1:8501.
 
 # Tests
 
-`requirements.txt` pins the exact versions the app was tested with; pytest is in
-`requirements-dev.txt`.
+`requirements.txt` pins every package the app needs, each with sha256 hashes, so pip installs
+exactly those files. It is compiled from `requirements.in` (the packages the app uses directly);
+`requirements-dev.txt` adds pytest and is compiled from `requirements-dev.in`. The compile command is
+at the top of each `.txt` file: edit the `.in` file, then run that command again.
 
 ```bash
 .venv/bin/python -m pip install -r requirements-dev.txt
@@ -200,8 +202,10 @@ expense-tracking-analytics-system/
 ├── .env.example              # the four DB_* variables (API version)
 ├── .gitignore
 ├── README.md
-├── requirements.txt          # app (what Streamlit Cloud installs)
-└── requirements-dev.txt      # app + pytest
+├── requirements.in           # packages the app uses directly
+├── requirements.txt          # compiled, hashed: what Streamlit Cloud installs
+├── requirements-dev.in       # requirements.in + pytest
+└── requirements-dev.txt      # compiled, hashed: app + pytest
 ```
 
 ---
