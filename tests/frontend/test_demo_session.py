@@ -4,8 +4,10 @@ Each test runs the page with Streamlit's in-process AppTest (no server) from a
 temporary folder holding a copy of the CSV, so code that writes the CSV only
 ever writes that copy.
 """
+import json
 import shutil
 from pathlib import Path
+from unittest.mock import MagicMock
 
 import pytest
 from streamlit.testing.v1 import AppTest
@@ -104,6 +106,58 @@ def test_monthly_totals_keep_years_apart(demo_dir):
     assert "August 2024" in months and "August 2025" in months, (
         f"August 2024 and August 2025 are not shown separately: {months}"
     )
+    assert not at.exception, at.exception
+
+
+def months_chart_sort(at):
+    """The x-axis sort setting of the bar chart whose x axis is "Month Name"."""
+    seen = []
+    for chart in at.get("vega_lite_chart"):
+        x = json.loads(chart.proto.spec).get("encoding", {}).get("x", {})
+        if x.get("field") == "Month Name":
+            return x.get("sort", "<not set: Altair sorts the labels alphabetically>")
+        seen.append(x)
+    raise AssertionError(f"no bar chart with a 'Month Name' x axis on the page; x encodings: {seen}")
+
+
+def test_monthly_chart_keeps_months_in_date_order(demo_dir):
+    csv = demo_dir / "data" / "sample_expenses.csv"
+    with csv.open("a") as f:
+        f.write("12/5/2026,7,Food,later month\n")
+
+    at = open_visit()
+
+    # The data is grouped in date order; the chart must not re-sort the labels
+    # ("August 2024, December 2026, September 2024").
+    sort = months_chart_sort(at)
+    assert sort is None, f"the months chart sorts its labels instead of keeping date order: sort={sort!r}"
+    assert not at.exception, at.exception
+
+
+API_MONTHS_PAGE = """
+import sys
+sys.path.insert(0, {api_dir!r})
+from analytics_by_months_api import analytics_months_tab
+analytics_months_tab()
+"""
+
+
+def test_api_monthly_chart_keeps_months_in_date_order(monkeypatch):
+    rows = [
+        {"year": 2024, "month": 8, "total_expense": 10.0},
+        {"year": 2024, "month": 9, "total_expense": 20.0},
+        {"year": 2026, "month": 12, "total_expense": 30.0},
+    ]
+    response = MagicMock(status_code=200)
+    response.json.return_value = rows
+    monkeypatch.setattr("requests.get", MagicMock(return_value=response))
+    script = API_MONTHS_PAGE.format(api_dir=str(ROOT / "frontend" / "api_version"))
+
+    at = AppTest.from_string(script, default_timeout=60)
+    at.run()
+
+    sort = months_chart_sort(at)
+    assert sort is None, f"the API months chart sorts its labels instead of keeping date order: sort={sort!r}"
     assert not at.exception, at.exception
 
 
