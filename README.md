@@ -129,7 +129,7 @@ The same tests run on every pull request and every push to `main` (GitHub Action
   - `test_demo_session.py`, API pages (`frontend/api_version/`, backend replies faked with
     `unittest.mock`): the charts keep their order, every backend call has a timeout, the category
     page posts to `/analytics/`, and an error status, connection error or timeout shows an error
-    instead of crashing the page (the add/update page then offers no save form).
+    instead of crashing the page (if the day does not load, the add/update page offers no save form).
   - `test_streamlit_config.py`: `.streamlit/config.toml` turns off Streamlit's usage statistics.
 - `tests/integration/` needs a real MySQL database loaded with `db/schema.sql` and `db/seed.sql`.
   These tests are skipped unless `DB_HOST` is set; set the four `DB_*` variables above to run them.

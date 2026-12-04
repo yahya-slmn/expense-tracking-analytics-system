@@ -73,21 +73,6 @@ def fetch_expenses_by_months():
         return expenses
 
 
-def delete_expenses_for_date(expense_date):
-    logger.info(f"delete_expenses_for_date called with {expense_date}")
-    with get_db_cursor(commit=True) as cursor:
-        cursor.execute("DELETE FROM expenses WHERE expense_date = %s", (expense_date,))
-
-
-def insert_expense(expense_date, amount, category, notes):
-    logger.info(f"insert_expense called with date: {expense_date}, amount: {amount}, category: {category}")
-    with get_db_cursor(commit=True) as cursor:
-        cursor.execute(
-            "INSERT INTO expenses (expense_date, amount, category, notes) VALUES (%s, %s, %s, %s)",
-            (expense_date, amount, category, notes)
-        )
-
-
 def replace_expenses_for_date(expense_date, expenses):
     """Replace all expenses of one day in a single transaction.
 
@@ -125,7 +110,6 @@ if __name__ == "__main__":
     expenses = fetch_expenses_for_date("2024-09-30")
     for expense in expenses:
         print(expense)
-    # delete_expenses_for_date("2024-03-27")
     summary = fetch_expense_summary("2024-08-01","2024-08-05")
     for record in summary:
         print(record)
