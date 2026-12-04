@@ -1,0 +1,5 @@
+# Streamlit settings, read from the folder Streamlit is started in (the repository root).
+
+[browser]
+# Do not send usage statistics to Streamlit (the default is true).
+gatherUsageStats = false

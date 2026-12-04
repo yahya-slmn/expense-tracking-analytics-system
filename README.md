@@ -180,6 +180,9 @@ expense-tracking-analytics-system/
 │   ├── integration/          # needs MySQL; skipped unless DB_HOST is set
 │   └── conftest.py
 │
+├── .streamlit/
+│   └── config.toml           # Streamlit settings: usage statistics off
+│
 ├── .env.example              # the four DB_* variables (API version)
 ├── .gitignore
 ├── README.md
