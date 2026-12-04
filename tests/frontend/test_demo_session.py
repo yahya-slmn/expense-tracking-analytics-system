@@ -18,6 +18,10 @@ APP = ROOT / "frontend" / "app.py"
 API_DIR = ROOT / "frontend" / "api_version"
 REAL_CSV = ROOT / "data" / "sample_expenses.csv"
 NEW_AMOUNT = 4321.0
+SESSION_NOTICE = (
+    "This is a demo: your changes last only for this visit and no one else sees them. "
+    "Reloading the page starts again from the sample data."
+)
 HOSTING_NOTICE = (
     "This app keeps what you type only for this visit; the page runs on a hosting service. "
     "Please don't enter real personal details."
@@ -354,11 +358,10 @@ def test_api_category_page_posts_to_the_backend_route(api_pages, monkeypatch):
 def test_page_says_changes_last_only_for_this_visit(demo_dir):
     at = open_visit()
 
-    texts = [e.value for kind in ("info", "caption", "markdown", "warning") for e in getattr(at, kind)]
+    texts = [str(e.value) for kind in ("info", "caption", "markdown", "warning") for e in getattr(at, kind)]
 
-    assert any("only for this visit" in str(t) for t in texts), (
-        "the page does not tell visitors their changes last only for this visit"
-    )
+    # The full text: the hosting line also says "only for this visit".
+    assert any(SESSION_NOTICE in t for t in texts), f"the page does not say: {SESSION_NOTICE!r}"
     assert not at.exception, at.exception
 
 
