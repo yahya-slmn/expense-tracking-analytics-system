@@ -15,6 +15,7 @@ SESSION_NOTICE = (
     "This is a demo: your changes last only for this visit and no one else sees them. "
     "Reloading the page starts again from the sample data."
 )
+HOSTING_NOTICE = "What you type here is processed by the hosting service for this visit only."
 
 
 def _load_sample():
