@@ -202,6 +202,51 @@ def test_api_months_page_shows_an_error_when_the_backend_call_fails(api_pages, m
     assert at.error, "the page shows no error message when the backend call fails"
 
 
+API_ADD_UPDATE_PAGE = """
+from add_update_api import add_update_tab
+add_update_tab()
+"""
+
+
+def test_every_backend_call_has_a_timeout(api_pages, monkeypatch):
+    calls = []
+
+    def fake(method, body):
+        def call(url, *args, **kwargs):
+            calls.append((method, url, kwargs))
+            response = MagicMock(status_code=200)
+            response.json.return_value = body(url)
+            return response
+        return call
+
+    def get_body(url):
+        return [] if "/expenses/" in url else [{"year": 2024, "month": 8, "total_expense": 10.0}]
+
+    def post_body(url):
+        return {"Food": {"total": 10.0, "percentage": 100.0}} if "/analytics" in url else {}
+
+    monkeypatch.setattr("requests.get", fake("GET", get_body))
+    monkeypatch.setattr("requests.post", fake("POST", post_body))
+
+    add_update = AppTest.from_string(API_ADD_UPDATE_PAGE, default_timeout=60)
+    add_update.run()
+    click(add_update, "Submit")
+    category = AppTest.from_string(API_CATEGORY_PAGE, default_timeout=60)
+    category.run()
+    click(category, "Get Analytics")
+    months = AppTest.from_string(API_MONTHS_PAGE, default_timeout=60)
+    months.run()
+
+    for at in (add_update, category, months):
+        assert not at.exception, at.exception
+    made = {(method, url.split("/")[3]) for method, url, _ in calls}
+    assert made == {("GET", "expenses"), ("POST", "expenses"), ("POST", "analytics"), ("GET", "analytics_by_months")}, (
+        f"the test did not reach every backend call: {sorted(made)}"
+    )
+    without = [(method, url) for method, url, kwargs in calls if not (kwargs.get("timeout") or 0) > 0]
+    assert not without, f"backend calls without a timeout: {without}"
+
+
 def test_category_chart_keeps_the_percentage_order(demo_dir):
     at = open_visit()
 
