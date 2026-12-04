@@ -11,14 +11,29 @@ from logging_setup import setup_logger
 ROOT = Path(__file__).resolve().parents[2]
 
 
-@pytest.mark.parametrize("name", ["server.log", "server.log.1", "server.log.2", "server.log.3"])
-def test_log_files_are_git_ignored(name):
-    # --no-index: check the ignore rules even though the file does not exist.
+def git_ignores(name):
+    # --no-index: check the ignore rules even if the file does not exist or is tracked.
     result = subprocess.run(
         ["git", "check-ignore", "--no-index", "--quiet", name],
         cwd=ROOT, capture_output=True, text=True,
     )
-    assert result.returncode == 0, f"{name} is not ignored by .gitignore (git check-ignore exit {result.returncode})"
+    assert result.returncode in (0, 1), f"git check-ignore failed: {result.stderr}"
+    return result.returncode == 0
+
+
+@pytest.mark.parametrize("name", [
+    "server.log", "server.log.1", "server.log.2", "server.log.3",  # the log and its rotated files
+    ".env", ".env.local", ".env.production",                       # database settings
+    ".streamlit/secrets.toml",                                     # Streamlit secrets
+    ".venv/bin/python", ".venv-tools/bin/uv",                      # virtual environments
+])
+def test_private_and_generated_files_are_git_ignored(name):
+    assert git_ignores(name), f"{name} is not ignored by .gitignore"
+
+
+@pytest.mark.parametrize("name", [".env.example", "server.logic.py", ".streamlit/config.toml"])
+def test_files_meant_for_the_repository_are_not_git_ignored(name):
+    assert not git_ignores(name), f"{name} is ignored by .gitignore but belongs in the repository"
 
 
 @pytest.fixture
