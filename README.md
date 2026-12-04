@@ -180,6 +180,7 @@ expense-tracking-analytics-system/
 │   ├── integration/          # needs MySQL; skipped unless DB_HOST is set
 │   └── conftest.py
 │
+├── .env.example              # the four DB_* variables (API version)
 ├── .gitignore
 ├── README.md
 ├── requirements.txt          # app (what Streamlit Cloud installs)
