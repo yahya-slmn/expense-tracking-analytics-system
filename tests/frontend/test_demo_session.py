@@ -130,6 +130,11 @@ def months_chart_sort(at):
     return chart_sort(at, "Month Name")
 
 
+def crashes(at):
+    """The messages of the exceptions the page showed, without the stack traces."""
+    return [e.message for e in at.exception]
+
+
 def click(at, label):
     next(b for b in at.button if b.label == label).click().run()
 
@@ -184,14 +189,21 @@ def failed_status():
     return MagicMock(return_value=response)
 
 
-@pytest.mark.parametrize(
-    "failing_get",
-    [
-        pytest.param(failed_status, id="error-status"),
-        pytest.param(lambda: MagicMock(side_effect=requests.ConnectionError("backend down")), id="connection-error"),
-        pytest.param(lambda: MagicMock(side_effect=requests.Timeout("backend too slow")), id="timeout"),
-    ],
-)
+def ok(body):
+    response = MagicMock(status_code=200)
+    response.json.return_value = body
+    return MagicMock(return_value=response)
+
+
+# Each makes a fake requests.get/post that fails in one way.
+BACKEND_FAILURES = [
+    pytest.param(failed_status, id="error-status"),
+    pytest.param(lambda: MagicMock(side_effect=requests.ConnectionError("backend down")), id="connection-error"),
+    pytest.param(lambda: MagicMock(side_effect=requests.Timeout("backend too slow")), id="timeout"),
+]
+
+
+@pytest.mark.parametrize("failing_get", BACKEND_FAILURES)
 def test_api_months_page_shows_an_error_when_the_backend_call_fails(api_pages, monkeypatch, failing_get):
     monkeypatch.setattr("requests.get", failing_get())
 
@@ -280,6 +292,63 @@ def test_api_category_chart_keeps_the_percentage_order(api_pages, monkeypatch):
     sort = chart_sort(at, "Category")
     assert sort is None, f"the API category chart re-sorts its bars instead of keeping percentage order: sort={sort!r}"
     assert not at.exception, at.exception
+
+
+@pytest.mark.parametrize("failing_get", BACKEND_FAILURES)
+def test_api_add_update_page_shows_an_error_when_loading_the_day_fails(api_pages, monkeypatch, failing_get):
+    monkeypatch.setattr("requests.get", failing_get())
+    save = MagicMock()
+    monkeypatch.setattr("requests.post", save)
+
+    at = AppTest.from_string(API_ADD_UPDATE_PAGE, default_timeout=60)
+    at.run()
+
+    assert not at.exception, f"the page crashed when loading the day failed: {crashes(at)}"
+    assert at.error, "the page shows no error message when loading the day fails"
+    # Without the day's expenses, saving the form would replace them with
+    # whatever is typed, so the form must not be offered.
+    assert not any(b.label == "Submit" for b in at.button), "the save form is shown although the day did not load"
+    save.assert_not_called()
+
+
+@pytest.mark.parametrize("failing_post", BACKEND_FAILURES)
+def test_api_add_update_page_shows_an_error_when_saving_fails(api_pages, monkeypatch, failing_post):
+    monkeypatch.setattr("requests.get", ok([]))
+    monkeypatch.setattr("requests.post", failing_post())
+    at = AppTest.from_string(API_ADD_UPDATE_PAGE, default_timeout=60)
+    at.run()
+
+    click(at, "Submit")
+
+    assert not at.exception, f"the page crashed when saving failed: {crashes(at)}"
+    assert at.error, "the page shows no error message when saving fails"
+    assert not at.success, "the page reports success although saving failed"
+
+
+@pytest.mark.parametrize("failing_post", BACKEND_FAILURES)
+def test_api_category_page_shows_an_error_when_the_backend_call_fails(api_pages, monkeypatch, failing_post):
+    monkeypatch.setattr("requests.post", failing_post())
+    at = AppTest.from_string(API_CATEGORY_PAGE, default_timeout=60)
+    at.run()
+
+    click(at, "Get Analytics")
+
+    assert not at.exception, f"the page crashed when the backend call failed: {crashes(at)}"
+    assert at.error, "the page shows no error message when the backend call fails"
+    assert not at.get("vega_lite_chart"), "the page draws a chart although the backend call failed"
+
+
+def test_api_category_page_posts_to_the_backend_route(api_pages, monkeypatch):
+    post = ok({"Food": {"total": 10.0, "percentage": 100.0}})
+    monkeypatch.setattr("requests.post", post)
+    at = AppTest.from_string(API_CATEGORY_PAGE, default_timeout=60)
+    at.run()
+
+    click(at, "Get Analytics")
+
+    url = post.call_args.args[0]
+    assert url.endswith("/analytics/"), f"the page posts to {url}; the backend route is /analytics/"
+    assert not at.exception, crashes(at)
 
 
 def test_page_says_changes_last_only_for_this_visit(demo_dir):
