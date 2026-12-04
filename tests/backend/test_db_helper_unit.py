@@ -135,6 +135,26 @@ def test_failed_rollback_keeps_the_original_error_and_logs_it(install, caplog):
     assert db.committed == [POTATOES]
 
 
+def test_failed_rollback_log_has_no_error_message_or_traceback(install, caplog):
+    # A database error message can quote the rejected value (e.g. part of a note),
+    # so only class names and error numbers may reach the log.
+    install(FakeDatabase([POTATOES], fail_on_insert_number=1, fail_on_rollback=True))
+    caplog.set_level(logging.DEBUG, logger="db_helper")
+
+    with pytest.raises(mysql.connector.Error):
+        server.add_or_update_expense(DAY, new_day((12.0, "Food", "Lunch")))
+
+    assert "rollback failed" in caplog.text.lower(), "the rollback failure was not logged"
+    assert "simulated insert failure" not in caplog.text, (
+        f"the original error's message reached the log:\n{caplog.text}"
+    )
+    assert "simulated rollback failure" not in caplog.text, (
+        f"the rollback error's message reached the log:\n{caplog.text}"
+    )
+    assert "Traceback" not in caplog.text, f"a traceback reached the log:\n{caplog.text}"
+    assert all(r.exc_info is None for r in caplog.records), "a log record carries exception info"
+
+
 def test_connection_is_closed_when_a_read_fails(install):
     db = install(FakeDatabase([POTATOES], fail_on_select=True))
 
