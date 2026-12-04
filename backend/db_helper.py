@@ -5,6 +5,13 @@ import os
 
 logger = setup_logger('db_helper')
 
+
+def _error_label(error):
+    """The error's class name and MySQL error number, never its message."""
+    errno = getattr(error, "errno", None)
+    return type(error).__name__ if errno is None else f"{type(error).__name__} (errno {errno})"
+
+
 @contextmanager
 def get_db_cursor(commit=False):
     """Yield a cursor on a new connection.
@@ -28,9 +35,14 @@ def get_db_cursor(commit=False):
         except BaseException as error:
             try:
                 connection.rollback()
-            except Exception:
+            except Exception as rollback_error:
                 # Keep the error that caused the rollback; only log this one.
-                logger.exception(f"Rollback failed after {type(error).__name__}")
+                # Log class names and MySQL error numbers only: no message and no
+                # traceback, because a database error message can quote the data.
+                logger.error(
+                    f"Rollback failed: {_error_label(rollback_error)} "
+                    f"after {_error_label(error)}"
+                )
             raise
         finally:
             cursor.close()
